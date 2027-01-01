@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>花和灵丹计算器·自定价版</title>
+<style>
+  :root{
+    --bg:#eef3f1; --surface:#ffffff; --surface2:#f4f8f6;
+    --ink:#16211d; --muted:#64736c; --line:#dbe5e0;
+    --teal:#0f766e; --teal-ink:#ffffff;
+    --rose:#c2436b; --rose-soft:#fbeef3;
+    --amber:#a96f12; --amber-soft:#fbf3e0;
+    --danger:#b3382e;
+    --shadow:0 10px 28px rgba(18,42,36,.10);
+    --radius:16px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1513; --surface:#1a2220; --surface2:#141c1a;
+      --ink:#e9f0ed; --muted:#9db0a7; --line:#2c3a36;
+      --teal:#2aa79a; --teal-ink:#06231f;
+      --rose:#e58aa9; --rose-soft:#2b1d24;
+      --amber:#e0b45c; --amber-soft:#2a2317;
+      --danger:#ef8a80;
+      --shadow:0 10px 28px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:16px;line-height:1.45;
+    padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:18px 14px 8px}
+  h1{font-size:22px;margin:2px 0 4px;letter-spacing:.01em}
+  .lede{margin:0;color:var(--muted);font-size:14px}
+  .summary{
+    margin-top:16px;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;
+    display:grid;grid-template-columns:1fr 1fr;gap:12px;
+  }
+  .summary .cell{min-width:0}
+  .summary .label{font-size:13px;color:var(--muted)}
+  .summary .value{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .summary .grand{grid-column:1/-1;border-top:1px solid var(--line);padding-top:12px;
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+  .summary .grand .value{font-size:34px;color:var(--teal)}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  button{
+    font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:12px;
+    border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;
+  }
+  button:active{transform:translateY(1px)}
+  button.primary{background:var(--teal);border-color:var(--teal);color:var(--teal-ink);font-weight:700}
+  button.warn{color:var(--danger)}
+  button.confirming{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:700}
+  .save-note{margin:10px 2px 0;font-size:13px;color:var(--muted)}
+  section{
+    margin-top:18px;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);
+  }
+  .sec-head{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:14px 16px;border-bottom:1px solid var(--line);
+  }
+  .sec-head h2{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
+  .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .flower .dot{background:var(--rose)} .elixir .dot{background:var(--amber)}
+  .sec-sub{font-size:14px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sec-sub b{color:var(--ink);font-size:17px}
+  .col-head,.row{
+    display:grid;grid-template-columns:50px 62px 1fr 66px;gap:6px;align-items:center;
+    padding:8px 12px;
+  }
+  .price-text{color:var(--muted);font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap;font-size:15px}
+  .price-text b{color:var(--ink);font-weight:600}
+  input.price{display:none}
+  body.editing-prices input.price{display:block}
+  body.editing-prices .price-text{display:none}
+  .stepper{display:flex;align-items:stretch;gap:6px;justify-content:center}
+  .stepper input.qty{width:52px;flex:none}
+  .step-btn{flex:none;padding:0;border-radius:12px;font-weight:700;line-height:1}
+  .step-btn.minus{width:40px;min-height:48px;font-size:22px;color:var(--muted)}
+  .step-btn.plus{width:56px;min-height:48px;font-size:28px;color:#fff;border-color:transparent}
+  .flower-row .step-btn.plus{background:var(--rose)}
+  .elixir-row .step-btn.plus{background:var(--amber)}
+  @media (prefers-color-scheme:dark){
+    .flower-row .step-btn.plus,.elixir-row .step-btn.plus{color:#1a1216}
+  }
+  .edit-hint{display:none;margin:10px 2px 0;font-size:13px;color:var(--muted)}
+  body.editing-prices .edit-hint{display:block}
+  #btn-defaults{display:none}
+  body.editing-prices #btn-defaults{display:inline-block}
+  .col-head{font-size:12px;color:var(--muted);padding-top:10px;padding-bottom:2px}
+  .col-head .r,.row .sub{text-align:right}
+  .row{border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:none}
+  .row.active.flower-row{background:var(--rose-soft)}
+  .row.active.elixir-row{background:var(--amber-soft)}
+  .level{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .level small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+  input{
+    width:100%;min-height:44px;font:inherit;font-size:16px;text-align:center;
+    color:var(--ink);background:var(--surface2);
+    border:1px solid var(--line);border-radius:10px;padding:6px 4px;
+    font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield;
+  }
+  input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input:focus{outline:2px solid var(--teal);outline-offset:1px;background:var(--surface)}
+  input.price{color:var(--muted)}
+  input.price:focus{color:var(--ink)}
+  .sub{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .sub.zero{color:var(--muted);font-weight:400}
+  .bottom-bar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    background:var(--surface);border-top:1px solid var(--line);
+    box-shadow:0 -8px 24px rgba(0,0,0,.10);
+    padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  .bottom-inner{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+  .bottom-total{flex:1;min-width:0}
+  .bottom-total .label{font-size:12px;color:var(--muted)}
+  .bottom-total .value{font-size:26px;font-weight:800;color:var(--teal);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15}
+  .toast{
+    position:fixed;left:50%;bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,8px);z-index:30;max-width:88vw;
+    background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;
+    font-size:14px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (min-width:640px){
+    .wrap{padding:26px 20px 8px}
+    .col-head,.row{grid-template-columns:90px 110px 1fr 120px;padding-left:18px;padding-right:18px}
+    .stepper input.qty{width:72px}
+    .step-btn.plus{width:64px}
+    .level small{display:inline;margin-left:4px}
+    .summary{grid-template-columns:1fr 1fr 1.2fr}
+    .summary .grand{grid-column:auto;border-top:none;border-left:1px solid var(--line);padding-top:0;padding-left:16px;flex-direction:column;align-items:flex-start;gap:0}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto} .toast{transition:none} button:active{transform:none}
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>卖一个，点一下加号</h1>
+  <p class="lede">花 7–18 级、高级灵丹 5–12 级。卖一个点一下后面的加号，数量也能直接改；单价点「改价格」自己定。</p>
+
+  <div class="summary" aria-live="polite">
+    <div class="cell">
+      <div class="label">花小计</div>
+      <div class="value" id="sum-flower">¥0</div>
+    </div>
+    <div class="cell">
+      <div class="label">高级灵丹小计</div>
+      <div class="value" id="sum-elixir">¥0</div>
+    </div>
+    <div class="grand">
+      <div class="label">总价</div>
+      <div class="value" id="sum-grand">¥0</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button type="button" id="btn-copy-top" class="primary">复制明细</button>
+    <button type="button" id="btn-clear-top">清空数量</button>
+    <button type="button" id="btn-edit-prices" aria-pressed="false">改价格</button>
+    <button type="button" id="btn-defaults" class="warn">恢复默认价</button>
+    <button type="button" id="btn-download">下载单文件网页</button>
+  </div>
+  <p class="save-note">改过的单价保存在这台设备的浏览器里，刷新、关掉重开都还在。下载的单文件网页可直接传到 GitHub Pages 用，当前单价会一起带过去。</p>
+  <p class="edit-hint">正在改价格：直接改每级的单价，改完自动保存，点「完成改价」回到卖货界面。</p>
+
+  <section class="flower" id="sec-flower" aria-labelledby="h-flower">
+    <div class="sec-head">
+      <h2 id="h-flower"><span class="dot" aria-hidden="true"></span>花</h2>
+      <div class="sec-sub"><span id="count-flower">共 0 朵</span> · 小计 <b id="sec-sum-flower">¥0</b></div>
+    </div>
+    <div class="col-head" aria-hidden="true"><span>等级</span><span style="text-align:center">单价（元）</span><span style="text-align:center">数量</span><span class="r">小计</span></div>
+    <div id="rows-flower"></div>
+  </section>
+
+  <section class="elixir" id="sec-elixir" aria-labelledby="h-elixir">
+    <div class="sec-head">
+      <h2 id="h-elixir"><span class="dot" aria-hidden="true"></span>高级灵丹</h2>
+      <div class="sec-sub"><span id="count-elixir">共 0 颗</span> · 小计 <b id="sec-sum-elixir">¥0</b></div>
+    </div>
+    <div class="col-head" aria-hidden="true"><span>等级</span><span style="text-align:center">单价（元）</span><span style="text-align:center">数量</span><span class="r">小计</span></div>
+    <div id="rows-elixir"></div>
+  </section>
+</main>
+
+<div class="bottom-bar">
+  <div class="bottom-inner">
+    <div class="bottom-total">
+      <div class="label">总价</div>
+      <div class="value" id="bar-grand">¥0</div>
+    </div>
+    <button type="button" id="btn-clear">清空数量</button>
+    <button type="button" id="btn-copy" class="primary">复制明细</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 下载单文件时，当前单价会写进这里；本地保存的价格优先于这里 -->
+<script type="application/json" id="embedded-prices">{}</script>
+<script>
+(function(){
+  "use strict";
+  var STORAGE_KEY = "hua-lingdan-prices-v1";
+
+  var GROUPS = [
+    { id:"flower", name:"花", unit:"朵", minLevel:7, maxLevel:18,
+      defaults:{7:0.05, 8:0.1, 9:0.2, 10:0.3, 11:0.4, 12:0.5, 13:0.6, 14:1} },
+    { id:"elixir", name:"高级灵丹", unit:"颗", minLevel:5, maxLevel:12,
+      defaults:{5:0.1, 6:0.2, 7:0.5} }
+  ];
+
+  function defaultPrices(){
+    var out = {};
+    GROUPS.forEach(function(g){
+      out[g.id] = {};
+      for (var lv=g.minLevel; lv<=g.maxLevel; lv++){
+        out[g.id][lv] = g.defaults[lv] || 0;
+      }
+    });
+    return out;
+  }
+
+  function sanitize(raw){
+    var prices = defaultPrices();
+    if (!raw || typeof raw !== "object") return prices;
+    GROUPS.forEach(function(g){
+      var src = raw[g.id];
+      if (!src || typeof src !== "object") return;
+      for (var lv=g.minLevel; lv<=g.maxLevel; lv++){
+        var v = parseFloat(src[lv]);
+        if (isFinite(v) && v >= 0) prices[g.id][lv] = v;
+      }
+    });
+    return prices;
+  }
+
+  function loadPrices(){
+    try{
+      var saved = window.localStorage.getItem(STORAGE_KEY);
+      if (saved) return sanitize(JSON.parse(saved));
+    }catch(e){}
+    try{
+      var embedded = document.getElementById("embedded-prices").textContent.trim();
+      if (embedded && embedded !== "{}") return sanitize(JSON.parse(embedded));
+    }catch(e){}
+    return defaultPrices();
+  }
+
+  function savePrices(){
+    try{ window.localStorage.setItem(STORAGE_KEY, JSON.stringify(prices)); }catch(e){}
+  }
+
+  var prices = loadPrices();
+  var rows = {}; // rows[groupId][level] = {qty, price, sub, row}
+
+  function fmt(n){
+    var r = Math.round(n * 10000) / 10000;
+    if (r === 0) return "0";
+    var s = r.toFixed(4).replace(/0+$/,"").replace(/\.$/,"");
+    return s;
+  }
+  function money(n){ return "¥" + fmt(n); }
+
+  function buildRows(){
+    GROUPS.forEach(function(g){
+      var host = document.getElementById("rows-" + g.id);
+      rows[g.id] = {};
+      for (var lv=g.minLevel; lv<=g.maxLevel; lv++){
+        (function(level){
+          var row = document.createElement("div");
+          row.className = "row " + g.id + "-row";
+
+          var label = document.createElement("div");
+          label.className = "level";
+          label.innerHTML = level + "级";
+          row.appendChild(label);
+
+          var priceText = document.createElement("div");
+          priceText.className = "price-text";
+          priceText.innerHTML = "¥<b>" + fmt(prices[g.id][level]) + "</b>";
+          row.appendChild(priceText);
+
+          var price = document.createElement("input");
+          price.type = "number"; price.min = "0"; price.step = "any";
+          price.inputMode = "decimal"; price.className = "price";
+          price.value = fmt(prices[g.id][level]);
+          price.setAttribute("aria-label", g.name + level + "级单价（元）");
+          row.appendChild(price);
+
+          var stepper = document.createElement("div");
+          stepper.className = "stepper";
+
+          var minus = document.createElement("button");
+          minus.type = "button"; minus.className = "step-btn minus";
+          minus.textContent = "−";
+          minus.setAttribute("aria-label", g.name + level + "级减一个");
+          stepper.appendChild(minus);
+
+          var qty = document.createElement("input");
+          qty.type = "number"; qty.min = "0"; qty.step = "1";
+          qty.inputMode = "numeric"; qty.placeholder = "0"; qty.className = "qty";
+          qty.setAttribute("aria-label", g.name + level + "级数量");
+          stepper.appendChild(qty);
+
+          var plus = document.createElement("button");
+          plus.type = "button"; plus.className = "step-btn plus";
+          plus.textContent = "+";
+          plus.setAttribute("aria-label", g.name + level + "级加一个");
+          stepper.appendChild(plus);
+
+          row.appendChild(stepper);
+
+          var sub = document.createElement("div");
+          sub.className = "sub zero"; sub.textContent = "¥0";
+          row.appendChild(sub);
+
+          host.appendChild(row);
+          rows[g.id][level] = { qty:qty, price:price, priceText:priceText, sub:sub, row:row };
+
+          plus.addEventListener("click", function(){
+            qty.value = String(parseQty(qty.value) + 1);
+            recalc();
+          });
+          minus.addEventListener("click", function(){
+            var v = parseQty(qty.value) - 1;
+            qty.value = v > 0 ? String(v) : "";
+            recalc();
+          });
+          qty.addEventListener("input", recalc);
+          qty.addEventListener("focus", function(){ qty.select(); });
+          qty.addEventListener("blur", function(){
+            var v = parseQty(qty.value);
+            qty.value = v > 0 ? String(v) : "";
+            recalc();
+          });
+
+          price.addEventListener("input", function(){
+            var v = parseFloat(price.value);
+            prices[g.id][level] = (isFinite(v) && v > 0) ? v : 0;
+            priceText.innerHTML = "¥<b>" + fmt(prices[g.id][level]) + "</b>";
+            savePrices();
+            recalc();
+          });
+          price.addEventListener("focus", function(){ price.select(); });
+          price.addEventListener("blur", function(){
+            price.value = fmt(prices[g.id][level]);
+          });
+        })(lv);
+      }
+    });
+  }
+
+  function parseQty(v){
+    var n = parseFloat(v);
+    if (!isFinite(n) || n <= 0) return 0;
+    return Math.floor(n);
+  }
+
+  function compute(){
+    var result = { grand:0, groups:{} };
+    GROUPS.forEach(function(g){
+      var sum = 0, count = 0, lines = [];
+      for (var lv=g.minLevel; lv<=g.maxLevel; lv++){
+        var r = rows[g.id][lv];
+        var q = parseQty(r.qty.value);
+        var p = prices[g.id][lv] || 0;
+        var s = q * p;
+        sum += s; count += q;
+        r.sub.textContent = money(s);
+        r.sub.classList.toggle("zero", s === 0);
+        r.row.classList.toggle("active", q > 0);
+        if (q > 0) lines.push({ level:lv, qty:q, price:p, sub:s });
+      }
+      result.groups[g.id] = { sum:sum, count:count, lines:lines };
+      result.grand += sum;
+    });
+    return result;
+  }
+
+  function recalc(){
+    var r = compute();
+    GROUPS.forEach(function(g){
+      var d = r.groups[g.id];
+      document.getElementById("sum-" + g.id).textContent = money(d.sum);
+      document.getElementById("sec-sum-" + g.id).textContent = money(d.sum);
+      document.getElementById("count-" + g.id).textContent = "共 " + d.count + " " + g.unit;
+    });
+    document.getElementById("sum-grand").textContent = money(r.grand);
+    document.getElementById("bar-grand").textContent = money(r.grand);
+    return r;
+  }
+
+  var toastTimer = null;
+  function toast(msg){
+    var el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2200);
+  }
+
+  function detailText(){
+    var r = compute();
+    var parts = [];
+    GROUPS.forEach(function(g){
+      var d = r.groups[g.id];
+      if (!d.lines.length) return;
+      parts.push(g.name + "：");
+      d.lines.forEach(function(l){
+        parts.push(l.level + "级 ×" + l.qty + "（单价" + fmt(l.price) + "元）= " + fmt(l.sub) + "元");
+      });
+      parts.push(g.name + "小计：" + fmt(d.sum) + "元（共" + d.count + g.unit + "）");
+    });
+    if (!parts.length) return "";
+    parts.push("总价：" + fmt(r.grand) + "元");
+    return parts.join("\n");
+  }
+
+  function copyDetail(){
+    var text = detailText();
+    if (!text){ toast("先填数量，再复制明细"); return; }
+    function done(){ toast("明细已复制"); }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ toast("复制失败，请长按明细手动复制"); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  function clearQty(){
+    GROUPS.forEach(function(g){
+      for (var lv=g.minLevel; lv<=g.maxLevel; lv++) rows[g.id][lv].qty.value = "";
+    });
+    recalc();
+    toast("数量已清空，单价没动");
+  }
+
+  var defaultsBtn = document.getElementById("btn-defaults");
+  var confirming = false, confirmTimer = null;
+  function restoreDefaults(){
+    if (!confirming){
+      confirming = true;
+      defaultsBtn.textContent = "再点一次确认恢复";
+      defaultsBtn.classList.add("confirming");
+      clearTimeout(confirmTimer);
+      confirmTimer = setTimeout(resetConfirm, 3000);
+      return;
+    }
+    resetConfirm();
+    prices = defaultPrices();
+    savePrices();
+    GROUPS.forEach(function(g){
+      for (var lv=g.minLevel; lv<=g.maxLevel; lv++){
+        rows[g.id][lv].price.value = fmt(prices[g.id][lv]);
+        rows[g.id][lv].priceText.innerHTML = "¥<b>" + fmt(prices[g.id][lv]) + "</b>";
+      }
+    });
+    recalc();
+    toast("已恢复默认价");
+  }
+  function resetConfirm(){
+    confirming = false;
+    defaultsBtn.textContent = "恢复默认价";
+    defaultsBtn.classList.remove("confirming");
+    clearTimeout(confirmTimer);
+  }
+
+  function downloadSingleFile(){
+    var clone = document.documentElement.cloneNode(true);
+    var embedded = clone.querySelector("#embedded-prices");
+    if (embedded) embedded.textContent = JSON.stringify(prices);
+    // 行是脚本生成的，清空后打开时会重新生成，数量也不带走
+    GROUPS.forEach(function(g){
+      var host = clone.querySelector("#rows-" + g.id);
+      if (host) host.innerHTML = "";
+    });
+    clone.querySelector("body").classList.remove("editing-prices");
+    var editBtnClone = clone.querySelector("#btn-edit-prices");
+    if (editBtnClone){ editBtnClone.textContent = "改价格"; editBtnClone.setAttribute("aria-pressed","false"); }
+    var toastEl = clone.querySelector("#toast");
+    if (toastEl){ toastEl.textContent = ""; toastEl.classList.remove("show"); }
+    var html = "<!doctype html>\n" + clone.outerHTML;
+    var blob = new Blob([html], { type:"text/html;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "index.html";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    toast("已下载 index.html，可传到 GitHub Pages");
+  }
+
+  var editBtn = document.getElementById("btn-edit-prices");
+  editBtn.addEventListener("click", function(){
+    var editing = document.body.classList.toggle("editing-prices");
+    editBtn.textContent = editing ? "完成改价" : "改价格";
+    editBtn.setAttribute("aria-pressed", editing ? "true" : "false");
+    if (editing) toast("改完自动保存，点「完成改价」回去");
+  });
+
+  document.getElementById("btn-copy").addEventListener("click", copyDetail);
+  document.getElementById("btn-copy-top").addEventListener("click", copyDetail);
+  document.getElementById("btn-clear").addEventListener("click", clearQty);
+  document.getElementById("btn-clear-top").addEventListener("click", clearQty);
+  defaultsBtn.addEventListener("click", restoreDefaults);
+  document.getElementById("btn-download").addEventListener("click", downloadSingleFile);
+
+  buildRows();
+  recalc();
+})();
+</script>
+</body>
+</html>
